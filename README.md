@@ -1,3 +1,44 @@
+# HacerteTech fork (branch `pontero`)
+
+Fork of [xyflow/xyflow](https://github.com/xyflow/xyflow) (MIT, (c) webkid GmbH) used by the
+Pontero product. Base: tag `@xyflow/react@13.1.0` (`@xyflow/system@1.0.2`), commit `fc211d9`.
+LICENSE and upstream credits stay intact; never remove them. The original README follows below.
+
+## Rules
+- Our work lives only on branch `pontero` (default branch). No force-push.
+- Changes in `packages/react` and `packages/system` only; leave svelte, vue and examples untouched.
+- Every change gets a changeset-style line in `PONTERO-CHANGES.md` (what, why, upstream issue if any).
+
+## Plan: how Pontero consumes this fork (not applied yet)
+
+### 1. Reproducible build
+- Build runs in GitHub Actions on `pontero`, pinned: Node 24.16.0, pnpm from `packageManager`,
+  `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm --filter @xyflow/system --filter @xyflow/react build`.
+- The root `preinstall` (`npx only-allow pnpm`) fetches a package at install time: skip it in our CI
+  (`--ignore-scripts`) and delete it from our root `package.json`.
+- Result: `pnpm pack` produces `xyflow-system-<ver>-pontero.N.tgz` and `xyflow-react-<ver>-pontero.N.tgz`.
+  Versions get a `-pontero.N` suffix so they never collide with npm originals.
+- A tag `pontero-vN` marks each release; the workflow attaches the tarballs and their SHA-256.
+
+### 2. How Pontero installs it (safest and simplest)
+- npm/pnpm cannot install one package from a monorepo subfolder through a git URL, so a git
+  dependency would not work here.
+- Instead: commit the two tarballs into Pontero under `vendor/xyflow/` and depend on them with
+  `"@xyflow/react": "file:vendor/xyflow/xyflow-react-...tgz"` (same for system, via `pnpm.overrides`).
+  The lockfile stores the integrity hash; the Docker build needs no network for these packages.
+- Review gate: the tarball hash in Pontero must match the SHA-256 published by our CI release.
+
+### 3. Pulling upstream security fixes
+- `git remote add upstream https://github.com/xyflow/xyflow` (or GitHub "Sync fork" on the
+  `main` branch of this fork, which we keep as a clean mirror of upstream).
+- On a new upstream release: check the tag remotely first (CLAUDE.md section 6: LICENSE, scripts,
+  workflows, unexpected files, advisories), then merge the tag into a branch `pontero-upgrade-X`,
+  resolve conflicts, run build and tests, open PR into `pontero`, release `pontero-vN+1`.
+- Watch GitHub security advisories for `@xyflow/react` and `@xyflow/system`; a fix in upstream
+  triggers this flow within a few days.
+
+---
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/36e3324c-f7c7-40be-8263-9a1d8f320887">
   <img alt="xyflow: React Flow, Svelte Flow and Vue Flow" src="https://github.com/user-attachments/assets/4a696428-e0eb-4ea8-a1fe-67393b62e09d">
